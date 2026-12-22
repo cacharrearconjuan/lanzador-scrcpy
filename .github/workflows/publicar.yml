@@ -17,9 +17,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Descargar el repositorio
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +50,10 @@ jobs:
               patch) nueva="$ma.$mi.$((pa + 1))" ;;
               *)     nueva="$ma.$((mi + 1)).0" ;;
             esac
+          fi
+          if git rev-parse -q --verify "refs/tags/v$nueva" >/dev/null; then
+            echo "ERROR: el tag v$nueva ya existe." >&2
+            exit 1
           fi
           echo "Ultima: ${ultima:-ninguna} -> nueva: v$nueva"
           echo "version=$nueva" >> "$GITHUB_OUTPUT"

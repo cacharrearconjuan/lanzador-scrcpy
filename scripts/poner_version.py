@@ -10,11 +10,13 @@ origen, destino, version = sys.argv[1], sys.argv[2], sys.argv[3]
 if not re.fullmatch(r"\d+\.\d+\.\d+", version):
     sys.exit(f"Version no valida: {version}")
 
-datos = open(origen, "rb").read()
+with open(origen, "rb") as f:
+    datos = f.read()
 buscar = b"$VersionLanzador = 'dev'"
 if datos.count(buscar) != 1:
     sys.exit("No encuentro la linea $VersionLanzador = 'dev' (o sale mas de una vez)")
 
 datos = datos.replace(buscar, b"$VersionLanzador = '" + version.encode() + b"'")
-open(destino, "wb").write(datos)
+with open(destino, "wb") as f:
+    f.write(datos)
 print(f"{destino}: version {version}")

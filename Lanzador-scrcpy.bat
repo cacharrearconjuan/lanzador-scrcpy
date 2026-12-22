@@ -171,13 +171,12 @@ function Instalar($pub, $inst) {
                 if ($l -match ('^\s*([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($nombreZip) + '\s*$')) { $esperado = $Matches[1].ToLower() }
             }
         } catch {}
-        if ($esperado) {
-            $real = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
-            if ($real -ne $esperado) { throw 'La descarga esta danada: la suma SHA-256 no coincide con la publicada. Vuelve a intentarlo.' }
-            Escribe 'Descarga comprobada (SHA-256 correcto).' 'DarkGreen'
-        } else {
-            Escribe 'Aviso: no he podido leer la suma SHA-256 publicada; sigo sin comprobarla.' 'Yellow'
+        if (-not $esperado) {
+            throw 'No he podido comprobar la suma SHA-256 publicada por scrcpy. Por seguridad, se cancela la instalacion.'
         }
+        $real = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
+        if ($real -ne $esperado) { throw 'La descarga esta danada: la suma SHA-256 no coincide con la publicada. Vuelve a intentarlo.' }
+        Escribe 'Descarga comprobada (SHA-256 correcto).' 'DarkGreen'
 
         # 3. Descomprimir en %TEMP%
         Escribe 'Descomprimiendo...' 'Cyan'
@@ -346,6 +345,9 @@ try {
     $ultima = $null
     if (Test-Path -LiteralPath $ArchivoIP) { $ultima = (Get-Content -LiteralPath $ArchivoIP -TotalCount 1 -ErrorAction SilentlyContinue) }
     if ($ultima) { $ultima = $ultima.Trim() }
+    if ($ultima -and -not ($ultima -match '^\d{1,3}(\.\d{1,3}){3}$' -and @($ultima.Split('.') | Where-Object { [int]$_ -gt 255 }).Count -eq 0)) {
+        $ultima = $null
+    }
 
     :pedir while ($true) {
         Write-Host ''
